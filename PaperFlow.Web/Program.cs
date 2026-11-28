@@ -56,9 +56,18 @@ else
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute(
-    "/Error/StatusCode",
-    "?code={0}");
+
+app.UseWhen(
+    context =>
+        HttpMethods.IsGet(context.Request.Method) ||
+        HttpMethods.IsHead(context.Request.Method),
+    branch =>
+    {
+        branch.UseStatusCodePagesWithReExecute(
+            "/Error/StatusCode",
+            "?code={0}");
+    });
+
 
 
 // HTTP pipeline
