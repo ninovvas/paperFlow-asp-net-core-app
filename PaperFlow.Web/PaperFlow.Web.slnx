@@ -2,6 +2,7 @@
   <Project Path="../PaperFlow.Common/PaperFlow.Common.csproj" />
   <Project Path="../PaperFlow.Data.Models/PaperFlow.Data.Models.csproj" />
   <Project Path="../PaperFlow.Data/PaperFlow.Data.csproj" />
+  <Project Path="../PaperFlow.IntegrationTests/PaperFlow.IntegrationTests.csproj" Id="f01ac864-b98d-4691-b094-5e42d0701254" />
   <Project Path="../PaperFlow.Services.Tests/PaperFlow.Services.Tests.csproj" Id="781d6af8-53ca-4943-babb-4f5bdce4825e" />
   <Project Path="../PaperFlow.Services/PaperFlow.Services.csproj" />
   <Project Path="../PaperFlow.Web.Tests/PaperFlow.Web.Tests.csproj" Id="2e092126-b771-446a-bd91-b09b28fffc85" />
