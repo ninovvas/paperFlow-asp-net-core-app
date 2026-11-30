@@ -6,6 +6,7 @@
     using Microsoft.AspNetCore.TestHost;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Infrastructure;
+    using Microsoft.EntityFrameworkCore.Diagnostics;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -38,7 +39,14 @@
                 services.RemoveAll<DbContextOptions>();
                 services.RemoveAll<IDbContextOptionsConfiguration<PowerFlowDbContext>>();
                 services.AddDbContext<PowerFlowDbContext>(options =>
-                    options.UseInMemoryDatabase(databaseName));
+                {
+                    options.UseInMemoryDatabase(databaseName);
+
+                    // Only in the isolated test host. InMemory does not
+                    // implement real transactions: never use this in production.
+                    options.ConfigureWarnings(warnings =>
+                        warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning));
+                });
 
                 services.AddAuthentication(options =>
                 {

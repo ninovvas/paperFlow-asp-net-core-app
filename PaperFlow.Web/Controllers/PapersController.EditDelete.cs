@@ -40,7 +40,7 @@
         // POST: /Papers/Edit/1
         // =====================================
 
-        [HttpPost]
+        [HttpPost("/Papers/Edit/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(
             int id,
