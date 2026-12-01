@@ -264,6 +264,12 @@
 
     <script src="~/js/paperflow-header-search.js" asp-append-version="true" defer></script>
 
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+        <script src="~/js/paperflow-import-notifications.js" asp-append-version="true" defer></script>
+    }
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

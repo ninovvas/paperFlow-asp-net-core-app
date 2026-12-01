@@ -41,6 +41,12 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IResearchSourceManagementService, ResearchSourceManagementService>();
 builder.Services.AddMemoryCache();
 
+// SignalR: notify authenticated users when new papers are imported.
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<
+    PaperFlow.Web.Notifications.IPaperImportNotifier,
+    PaperFlow.Web.Notifications.SignalRPaperImportNotifier>();
+
 // MVC and Razor Pages
 builder.Services.AddControllersWithViews(options =>
 {
@@ -103,6 +109,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// Private authenticated notification endpoint.
+app.MapHub<PaperFlow.Web.Hubs.PaperImportHub>("/hubs/paper-import");
 
 app.MapRazorPages()
     .WithStaticAssets();

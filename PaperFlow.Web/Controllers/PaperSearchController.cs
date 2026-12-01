@@ -20,19 +20,22 @@ namespace PaperFlow.Web.Controllers
         private readonly IPaperSavedStatusService savedStatusService;
         private readonly IMemoryCache cache;
         private readonly ILogger<PaperSearchController> logger;
+        private readonly PaperFlow.Web.Notifications.IPaperImportNotifier? notifier;
 
         public PaperSearchController(
             IPaperSearchService searchService,
             IPaperImportService importService,
             IPaperSavedStatusService savedStatusService,
             IMemoryCache cache,
-            ILogger<PaperSearchController> logger)
+            ILogger<PaperSearchController> logger,
+            PaperFlow.Web.Notifications.IPaperImportNotifier? notifier = null)
         {
             this.searchService = searchService;
             this.importService = importService;
             this.savedStatusService = savedStatusService;
             this.cache = cache;
             this.logger = logger;
+            this.notifier = notifier;
         }
 
         // GET: /PaperSearch or /PaperSearch?execute=true&...
@@ -374,6 +377,12 @@ namespace PaperFlow.Web.Controllers
                     "Paper could not be saved. Please try again.";
             }
 
+            // Send only after the actual import succeeds; never notify for duplicates.
+            if (wasSaved && !alreadySaved && notifier != null)
+            {
+                await notifier.ImportedAsync(userId, 1, CancellationToken.None);
+            }
+
             if (isAjax && wasSaved)
             {
                 TempData.Remove("SuccessMessage");
@@ -537,6 +546,12 @@ namespace PaperFlow.Web.Controllers
                     failed++;
                     failedTitles.Add(externalId);
                 }
+            }
+
+            // Notify about newly imported papers, not pre-existing or skipped ones.
+            if (imported > 0 && notifier != null)
+            {
+                await notifier.ImportedAsync(userId, imported, CancellationToken.None);
             }
 
             TempData["BulkImportSummary"] =
