@@ -1,0 +1,67 @@
+name: paperflow-demo
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Define MSSQL_SA_PASSWORD in .env}
+    volumes:
+      - mssql_data:/var/opt/mssql
+    networks:
+      - data_net
+    restart: unless-stopped
+    # No public 1433 mapping. Database is accessible only to the web container.
+
+  web:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=PaperFlowDemo;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Deployment__ApplyMigrationsOnStartup: "true"
+      AdminSeed__Enabled: "false"
+    volumes:
+      - dataprotection_keys:/app/keys
+    networks:
+      proxy_net:
+        ipv4_address: 172.30.0.20
+      data_net: {}
+    depends_on:
+      - db
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "${HTTPS_BIND:-127.0.0.1:8443}:443"
+      - "${HTTP_BIND:-127.0.0.1:8085}:80"
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes:
+      - ./${CADDYFILE:-Caddyfile.local}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      proxy_net:
+        ipv4_address: 172.30.0.10
+    depends_on:
+      - web
+    restart: unless-stopped
+
+networks:
+  proxy_net:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  data_net:
+    internal: true
+
+volumes:
+  mssql_data:
+  dataprotection_keys:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,6 @@
+# Local-only HTTPS (Caddy private CA). Browser trust warning is expected until the CA is trusted.
+https://localhost {
+    tls internal
+    encode zstd gzip
+    reverse_proxy web:8080
+}

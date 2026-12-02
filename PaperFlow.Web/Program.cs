@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using PaperFlow.Data;
 using PaperFlow.Data.Extensions;
-using PaperFlow.Services.Extensions;
 using PaperFlow.Services.Admin;
-using PaperFlow.Web.Identity.Seeding;
+using PaperFlow.Services.Extensions;
 using PaperFlow.Services.Interfaces.Admin;
+using PaperFlow.Web.Identity.Seeding;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,8 +57,42 @@ builder.Services.AddControllersWithViews(options =>
 });
 builder.Services.AddRazorPages();
 
+//var app = builder.Build();
+
+//await app.SeedIdentityAsync();
+
 var app = builder.Build();
 
+// Create database and apply migrations before Identity seeding.
+if (app.Configuration.GetValue<bool>(
+        "Deployment:ApplyMigrationsOnStartup"))
+{
+    const int maxAttempts = 20;
+
+    for (int attempt = 1; attempt <= maxAttempts; attempt++)
+    {
+        try
+        {
+            await using var scope =
+                app.Services.CreateAsyncScope();
+
+            var db = scope.ServiceProvider
+                .GetRequiredService<
+                    PaperFlow.Data.PowerFlowDbContext>();
+
+            await db.Database.MigrateAsync();
+
+            break;
+        }
+        catch (Microsoft.Data.SqlClient.SqlException)
+            when (attempt < maxAttempts)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+        }
+    }
+}
+
+// Seed Identity roles AFTER database initialization.
 await app.SeedIdentityAsync();
 
 // Error handling
