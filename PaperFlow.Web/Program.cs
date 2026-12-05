@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using PaperFlow.Data;
 using PaperFlow.Data.Extensions;
@@ -6,6 +7,7 @@ using PaperFlow.Services.Admin;
 using PaperFlow.Services.Extensions;
 using PaperFlow.Services.Interfaces.Admin;
 using PaperFlow.Web.Identity.Seeding;
+using PaperFlow.Web.Infrastructure.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +36,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.Configure<IdentityOptions>(
     builder.Configuration.GetSection("IdentitySettings"));
 
+// Account verification and password recovery emails
+builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
 
 // Application services
 builder.Services.AddPaperFlowServices();

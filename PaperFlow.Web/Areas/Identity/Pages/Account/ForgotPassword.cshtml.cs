@@ -1,20 +1,17 @@
-// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
+namespace PaperFlow.Web.Areas.Identity.Pages.Account
+{
+    using System.ComponentModel.DataAnnotations;
+    using System.Text;
+    using System.Text.Encodings.Web;
+    using Microsoft.AspNetCore.Authorization;
+    using Microsoft.AspNetCore.Identity;
+    using Microsoft.AspNetCore.Identity.UI.Services;
+    using Microsoft.AspNetCore.Mvc;
+    using Microsoft.AspNetCore.Mvc.RazorPages;
+    using Microsoft.AspNetCore.WebUtilities;
 
-using System;
-using System.ComponentModel.DataAnnotations;
-using System.Text;
-using System.Text.Encodings.Web;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Identity.UI.Services;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.AspNetCore.WebUtilities;
 
-namespace PaperFlow.Web.Areas.Identity.Pages.Account;
-
+[AllowAnonymous]
 public class ForgotPasswordModel : PageModel
 {
     private readonly UserManager<IdentityUser> _userManager;
@@ -26,57 +23,37 @@ public class ForgotPasswordModel : PageModel
         _emailSender = emailSender;
     }
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
     [BindProperty]
-    public InputModel Input { get; set; } = default!;
+    public InputModel Input { get; set; } = new();
 
-    /// <summary>
-    ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-    ///     directly from your code. This API may change or be removed in future releases.
-    /// </summary>
-    public class InputModel
+    public sealed class InputModel
     {
-        /// <summary>
-        ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
-        ///     directly from your code. This API may change or be removed in future releases.
-        /// </summary>
-        [Required]
-        [EmailAddress]
-        public string Email { get; set; } = default!;
+        [Required, EmailAddress]
+        public string Email { get; set; } = string.Empty;
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (ModelState.IsValid)
+        if (!ModelState.IsValid) return Page();
+
+        var user = await _userManager.FindByEmailAsync(Input.Email);
+        // Do not reveal if the address belongs to an account.
+        // Email confirmation is NOT required for password recovery here because
+        // IdentitySettings:SignIn:RequireConfirmedAccount is false in PaperFlow.
+        if (user is not null)
         {
-            var user = await _userManager.FindByEmailAsync(Input.Email);
-            if (user == null || !(await _userManager.IsEmailConfirmedAsync(user)))
-            {
-                // Don't reveal that the user does not exist or is not confirmed
-                return RedirectToPage("./ForgotPasswordConfirmation");
-            }
-
-            // For more information on how to enable account confirmation and password reset please
-            // visit https://go.microsoft.com/fwlink/?LinkID=532713
-            var code = await _userManager.GeneratePasswordResetTokenAsync(user);
-            code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-            var callbackUrl = Url.Page(
-                "/Account/ResetPassword",
-                pageHandler: null,
-                values: new { area = "Identity", code },
-                protocol: Request.Scheme)!;
-
-            await _emailSender.SendEmailAsync(
-                Input.Email,
-                "Reset Password",
-                $"Please reset your password by <a href='{HtmlEncoder.Default.Encode(callbackUrl)}'>clicking here</a>.");
-
-            return RedirectToPage("./ForgotPasswordConfirmation");
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+            var url = Url.Page("/Account/ResetPassword", null,
+                new { area = "Identity", code, email = user.Email }, Request.Scheme)
+                ?? throw new InvalidOperationException("Unable to generate reset URL.");
+            var safeUrl = HtmlEncoder.Default.Encode(url);
+            await _emailSender.SendEmailAsync(user.Email!, "PaperFlow password reset",
+                $"<p>We received a request to reset your PaperFlow password.</p>" +
+                $"<p><a href=\"{safeUrl}\">Reset your password</a></p>" +
+                "<p>If you did not request this, you may ignore this email.</p>");
         }
-
-        return Page();
+        return RedirectToPage("./ForgotPasswordConfirmation");
     }
+}
 }

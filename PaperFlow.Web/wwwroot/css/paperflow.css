@@ -136,10 +136,10 @@ html[data-pf-theme="dark"] {
 .paperflow-auth-card {
     background: #ffffff;
     width: 100%;
-    max-width: 460px;
-    padding: 40px;
-    border-radius: 16px;
-    box-shadow: 0 12px 45px rgba(40, 60, 100, 0.10);
+    max-width: 560px;
+    padding: 44px 48px;
+    border-radius: 18px;
+    box-shadow: 0 16px 50px rgba(40, 60, 100, 0.12);
 }
 
 .paperflow-auth-brand {
@@ -246,5 +246,25 @@ html[data-pf-theme="dark"] {
 @media (max-width: 991px) {
     .paperflow-title-column {
         min-width: 240px;
+    }
+}
+
+.paperflow-auth-card-wide {
+    max-width: 580px;
+}
+
+    .paperflow-auth-card-wide .form-control {
+        min-height: 52px;
+        font-size: 1rem;
+    }
+
+    .paperflow-auth-card-wide .btn-primary {
+        min-height: 50px;
+        font-weight: 600;
+    }
+
+@media (max-width: 576px) {
+    .paperflow-auth-card-wide {
+        padding: 28px 22px;
     }
 }
